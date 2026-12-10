@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>24 Jam OSM Indonesia</title>
+<meta name="description" content="Statistik OpenStreetMap Indonesia dalam 24 jam terakhir: kontributor, tag, provinsi, issue Osmose, new mapper dan diskusi changeset.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#1d2a24; --muted:#5f6b64; --line:#ddd6c8;
+  --accent:#1f7a4d; --accent-soft:#dcefe4; --warn:#b5531f; --warn-soft:#f6e3d6; --bar:#7fb89a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121815; --panel:#1a221e; --ink:#e7ede9; --muted:#9aa8a0; --line:#2c3832;
+    --accent:#5cc493; --accent-soft:#1f3a2d; --warn:#f0965f; --warn-soft:#3b2618; --bar:#3f7d5f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121815; --panel:#1a221e; --ink:#e7ede9; --muted:#9aa8a0; --line:#2c3832;
+  --accent:#5cc493; --accent-soft:#1f3a2d; --warn:#f0965f; --warn-soft:#3b2618; --bar:#3f7d5f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:22px}
+h1{font-size:clamp(26px,5vw,44px);line-height:1;margin:0;font-weight:800;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+.meta{font:13px/1.4 "IBM Plex Mono",monospace;color:var(--muted);text-align:right}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 14px;margin-bottom:18px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font:600 28px/1.1 "IBM Plex Mono",monospace}
+.kpi small{color:var(--muted)}
+.kpi.create b{color:var(--accent)} .kpi.delete b{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+section h2{font-size:16px;margin:0 0 2px}
+section p.sub{margin:0 0 12px;color:var(--muted);font-size:13px}
+.num{font-family:"IBM Plex Mono",monospace;font-size:13px}
+.row{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.rank{color:var(--muted);font:12px "IBM Plex Mono",monospace}
+.label{min-width:0}
+.label a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.label a:hover{color:var(--accent);border-color:var(--accent)}
+.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.track{height:5px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--bar);border-radius:3px}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:1px}
+.tag.lvl-major{background:var(--warn-soft);color:var(--warn)}
+.delta{color:var(--warn)}
+.big{font:600 40px/1 "IBM Plex Mono",monospace;margin:4px 0 8px}
+.empty{color:var(--muted);font-style:italic}
+.split{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.split div{background:var(--bg);border-radius:6px;padding:8px}
+.split small{color:var(--muted);display:block}
+footer{margin-top:30px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>24 jam <span>OSM</span> Indonesia</h1>
+    <div class="meta" id="meta">memuat data…</div>
+  </header>
+  <div id="banner"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <section><h2>Top 10 kontributor</h2><p class="sub">Diurutkan menurut jumlah perubahan (changes) di changeset Indonesia.</p><div id="users"></div></section>
+    <section><h2>Top 10 provinsi</h2><p class="sub">Provinsi ditentukan dari titik tengah kotak changeset.</p><div id="provs"></div></section>
+    <section><h2>Tag yang paling banyak disentuh</h2><p class="sub">Tag pada elemen yang dibuat atau diubah.</p><div id="tags"></div></section>
+    <section><h2>Issue Osmose</h2><p class="sub" id="osmose-sub">Warning yang terdeteksi Osmose di Indonesia.</p><div id="osmose"></div></section>
+    <section><h2>New mapper</h2><p class="sub" id="nm-sub"></p><div id="newmappers"></div></section>
+    <section><h2>Diskusi changeset</h2><p class="sub">Changeset 24 jam terakhir yang memiliki komentar.</p><div id="disc"></div></section>
+  </div>
+
+  <footer>
+    Data © kontributor <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL).
+    Issue dari <a href="https://osmose.openstreetmap.fr">Osmose</a>. Batas provinsi dari
+    <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 4.0). Diperbarui otomatis setiap jam.
+  </footer>
+</div>
+
+<script>
+const fmt = n => (n ?? 0).toLocaleString("id-ID");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const osmUser = u => `https://www.openstreetmap.org/user/${encodeURIComponent(u)}`;
+const osmCs = id => `https://www.openstreetmap.org/changeset/${id}`;
+
+function bars(el, rows, labelFn, valueFn, extraFn = () => "") {
+  if (!rows || !rows.length) { el.innerHTML = '<p class="empty">Belum ada data.</p>'; return; }
+  const max = Math.max(...rows.map(valueFn)) || 1;
+  el.innerHTML = rows.map((r, i) => `
+    <div class="row">
+      <span class="rank">${i + 1}</span>
+      <div class="label"><span class="name">${labelFn(r)}</span>
+        <div class="track"><i style="width:${(valueFn(r) / max * 100).toFixed(1)}%"></i></div></div>
+      <span class="num">${fmt(valueFn(r))}${extraFn(r)}</span>
+    </div>`).join("");
+}
+
+function timeAgo(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 60 ? `${m} menit lalu` : `${Math.round(m / 60)} jam lalu`;
+}
+
+fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
+  document.getElementById("meta").innerHTML =
+    `Jendela ${new Date(d.window.start).toLocaleString("id-ID")} – ${new Date(d.window.end).toLocaleString("id-ID")}<br>` +
+    `diperbarui ${timeAgo(d.generated_at)}`;
+  if (d.sample) document.getElementById("banner").innerHTML =
+    '<div class="banner">Ini data contoh untuk melihat tampilan. Data asli muncul setelah GitHub Actions berjalan.</div>';
+
+  const a = d.actions;
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><b>${fmt(d.summary.contributors)}</b><small>kontributor aktif</small></div>
+    <div class="kpi"><b>${fmt(d.summary.changesets)}</b><small>changeset</small></div>
+    <div class="kpi create"><b>${fmt(a.create.total)}</b><small>created</small></div>
+    <div class="kpi"><b>${fmt(a.modify.total)}</b><small>modified</small></div>
+    <div class="kpi delete"><b>${fmt(a.delete.total)}</b><small>deleted</small></div>
+    <div class="kpi"><b>${fmt(d.new_mappers.count)}</b><small>new mapper</small></div>
+    <div class="kpi"><b>${fmt(d.discussions.changesets_with_comments)}</b><small>changeset didiskusikan</small></div>`;
+
+  bars(document.getElementById("users"), d.top_contributors,
+    r => `<a href="${osmUser(r.user)}" target="_blank" rel="noopener">${esc(r.user)}</a>${r.new_mapper ? '<span class="tag">baru</span>' : ""}`,
+    r => r.changes, r => ` <small>· ${r.changesets} cs</small>`);
+
+  bars(document.getElementById("provs"), d.top_provinces,
+    r => esc(r.province), r => r.changes, r => ` <small>· ${r.users} org</small>`);
+
+  bars(document.getElementById("tags"), d.top_tags.slice(0, 10), r => `<code>${esc(r.tag)}</code>`, r => r.count);
+
+  const o = d.osmose;
+  const oel = document.getElementById("osmose");
+  if (!o) { oel.innerHTML = '<p class="empty">Osmose tidak bisa dihubungi saat pembaruan terakhir.</p>'; }
+  else {
+    const useNew = o.top_new && o.top_new.length;
+    document.getElementById("osmose-sub").textContent = useNew
+      ? `Bertambah paling banyak sejak ${new Date(o.compared_with).toLocaleString("id-ID")}. Total issue terbuka: ${fmt(o.total_open)}.`
+      : `Jumlah issue terbuka saat ini (perbandingan 24 jam tersedia setelah situs berjalan sehari). Total: ${fmt(o.total_open)}.`;
+    bars(oel, useNew ? o.top_new : o.top_open,
+      r => `${esc(r.title)}<span class="tag lvl-${r.level}">${r.level}</span>`,
+      r => useNew ? r.change_24h : r.count,
+      r => useNew ? ` <small>/ ${fmt(r.count)}</small>` : "");
+  }
+
+  const nm = d.new_mappers;
+  document.getElementById("nm-sub").textContent = `Akun yang dibuat dalam ${nm.definition_days} hari terakhir dan sudah mengedit di Indonesia.`;
+  document.getElementById("newmappers").innerHTML = `<div class="big">${fmt(nm.count)}</div>` +
+    (nm.list.length ? nm.list.slice(0, 8).map(u =>
+      `<div class="row"><span class="rank">·</span><span class="label"><a href="${osmUser(u.name)}" target="_blank" rel="noopener">${esc(u.name)}</a></span>
+       <span class="num">${new Date(u.account_created).toLocaleDateString("id-ID")}</span></div>`).join("") : "");
+
+  const ds = d.discussions;
+  document.getElementById("disc").innerHTML =
+    `<div class="big">${fmt(ds.changesets_with_comments)}</div><p class="sub">${fmt(ds.total_comments)} komentar</p>` +
+    ds.list.slice(0, 8).map(c =>
+      `<div class="row"><span class="rank">${c.comments}</span>
+       <span class="label"><a href="${osmCs(c.id)}" target="_blank" rel="noopener">#${c.id}</a> · ${esc(c.user)}<br><small class="sub">${esc(c.comment)}</small></span>
+       <span class="num"><small>${esc(c.province)}</small></span></div>`).join("");
+}).catch(e => {
+  document.getElementById("meta").textContent = "Gagal memuat data.json";
+  console.error(e);
+});
+</script>
+</body>
+</html>

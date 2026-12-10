@@ -1,0 +1,298 @@
+{
+ "sample": true,
+ "generated_at": "2026-12-10T12:00:00Z",
+ "window": {
+  "start": "2026-12-09T12:00:00Z",
+  "end": "2026-12-10T12:00:00Z"
+ },
+ "summary": {
+  "changesets": 420,
+  "contributors": 180,
+  "changes": 52000
+ },
+ "top_contributors": [
+  {
+   "user": "contoh_mapper_1",
+   "changes": 5000,
+   "changesets": 20,
+   "new_mapper": false
+  },
+  {
+   "user": "contoh_mapper_2",
+   "changes": 4600,
+   "changesets": 19,
+   "new_mapper": false
+  },
+  {
+   "user": "contoh_mapper_3",
+   "changes": 4200,
+   "changesets": 18,
+   "new_mapper": false
+  },
+  {
+   "user": "contoh_mapper_4",
+   "changes": 3800,
+   "changesets": 17,
+   "new_mapper": true
+  },
+  {
+   "user": "contoh_mapper_5",
+   "changes": 3400,
+   "changesets": 16,
+   "new_mapper": false
+  },
+  {
+   "user": "contoh_mapper_6",
+   "changes": 3000,
+   "changesets": 15,
+   "new_mapper": false
+  },
+  {
+   "user": "contoh_mapper_7",
+   "changes": 2600,
+   "changesets": 14,
+   "new_mapper": false
+  },
+  {
+   "user": "contoh_mapper_8",
+   "changes": 2200,
+   "changesets": 13,
+   "new_mapper": true
+  },
+  {
+   "user": "contoh_mapper_9",
+   "changes": 1800,
+   "changesets": 12,
+   "new_mapper": false
+  },
+  {
+   "user": "contoh_mapper_10",
+   "changes": 1400,
+   "changesets": 11,
+   "new_mapper": false
+  }
+ ],
+ "top_tags": [
+  {
+   "tag": "building=yes",
+   "count": 9000
+  },
+  {
+   "tag": "highway=residential",
+   "count": 2100
+  },
+  {
+   "tag": "name",
+   "count": 1800
+  },
+  {
+   "tag": "source",
+   "count": 1500
+  },
+  {
+   "tag": "highway=footway",
+   "count": 700
+  },
+  {
+   "tag": "surface=asphalt",
+   "count": 600
+  },
+  {
+   "tag": "amenity=place_of_worship",
+   "count": 300
+  },
+  {
+   "tag": "landuse=residential",
+   "count": 250
+  },
+  {
+   "tag": "natural=tree",
+   "count": 200
+  },
+  {
+   "tag": "waterway=stream",
+   "count": 150
+  }
+ ],
+ "osmose": {
+  "compared_with": null,
+  "total_open": 120000,
+  "top_new": [],
+  "top_open": [
+   {
+    "title": "Contoh: Highway crossing building",
+    "level": "major",
+    "count": 9000,
+    "change_24h": null
+   },
+   {
+    "title": "Contoh: Almost junction",
+    "level": "major",
+    "count": 7000,
+    "change_24h": null
+   },
+   {
+    "title": "Contoh: Overlapping buildings",
+    "level": "major",
+    "count": 5000,
+    "change_24h": null
+   },
+   {
+    "title": "Contoh: Typo in tag",
+    "level": "major",
+    "count": 900,
+    "change_24h": null
+   }
+  ]
+ },
+ "actions": {
+  "create": {
+   "total": 30000,
+   "node": 24000,
+   "way": 5800,
+   "relation": 200
+  },
+  "modify": {
+   "total": 15000,
+   "node": 9000,
+   "way": 5800,
+   "relation": 200
+  },
+  "delete": {
+   "total": 7000,
+   "node": 6500,
+   "way": 480,
+   "relation": 20
+  }
+ },
+ "top_provinces": [
+  {
+   "province": "Jawa Barat",
+   "changes": 12000,
+   "changesets": 80,
+   "users": 40
+  },
+  {
+   "province": "DKI Jakarta",
+   "changes": 10900,
+   "changesets": 74,
+   "users": 37
+  },
+  {
+   "province": "Jawa Timur",
+   "changes": 9800,
+   "changesets": 68,
+   "users": 34
+  },
+  {
+   "province": "Jawa Tengah",
+   "changes": 8700,
+   "changesets": 62,
+   "users": 31
+  },
+  {
+   "province": "Sulawesi Selatan",
+   "changes": 7600,
+   "changesets": 56,
+   "users": 28
+  },
+  {
+   "province": "Bali",
+   "changes": 6500,
+   "changesets": 50,
+   "users": 25
+  },
+  {
+   "province": "Sumatera Utara",
+   "changes": 5400,
+   "changesets": 44,
+   "users": 22
+  },
+  {
+   "province": "Banten",
+   "changes": 4300,
+   "changesets": 38,
+   "users": 19
+  },
+  {
+   "province": "DI Yogyakarta",
+   "changes": 3200,
+   "changesets": 32,
+   "users": 16
+  },
+  {
+   "province": "Aceh",
+   "changes": 2100,
+   "changesets": 26,
+   "users": 13
+  }
+ ],
+ "new_mappers": {
+  "definition_days": 30,
+  "count": 12,
+  "list": [
+   {
+    "name": "contoh_baru_1",
+    "account_created": "2026-12-01T00:00:00Z",
+    "changesets_total": 3
+   },
+   {
+    "name": "contoh_baru_2",
+    "account_created": "2026-12-02T00:00:00Z",
+    "changesets_total": 3
+   },
+   {
+    "name": "contoh_baru_3",
+    "account_created": "2026-12-03T00:00:00Z",
+    "changesets_total": 3
+   },
+   {
+    "name": "contoh_baru_4",
+    "account_created": "2026-12-04T00:00:00Z",
+    "changesets_total": 3
+   }
+  ]
+ },
+ "discussions": {
+  "changesets_with_comments": 5,
+  "total_comments": 9,
+  "list": [
+   {
+    "id": 100000000,
+    "user": "contoh_mapper_1",
+    "province": "Jawa Barat",
+    "comments": 3,
+    "comment": "Contoh komentar changeset"
+   },
+   {
+    "id": 100000001,
+    "user": "contoh_mapper_2",
+    "province": "DKI Jakarta",
+    "comments": 2,
+    "comment": "Contoh komentar changeset"
+   },
+   {
+    "id": 100000002,
+    "user": "contoh_mapper_3",
+    "province": "Jawa Timur",
+    "comments": 1,
+    "comment": "Contoh komentar changeset"
+   },
+   {
+    "id": 100000003,
+    "user": "contoh_mapper_4",
+    "province": "Jawa Tengah",
+    "comments": 1,
+    "comment": "Contoh komentar changeset"
+   },
+   {
+    "id": 100000004,
+    "user": "contoh_mapper_5",
+    "province": "Sulawesi Selatan",
+    "comments": 1,
+    "comment": "Contoh komentar changeset"
+   }
+  ]
+ },
+ "top_editors": []
+}
