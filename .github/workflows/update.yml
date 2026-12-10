@@ -1,0 +1,64 @@
+yaml
+name: Update statistik 24 jam
+
+on:
+  schedule:
+    - cron: "23 * * * *"   # setiap jam, menit ke-23 (UTC)
+  workflow_dispatch:         # bisa dijalankan manual dari tab Actions
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore cache
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: osmstats-${{ github.run_id }}
+          restore-keys: osmstats-
+
+      - name: Build data.json
+        env:
+          OSM_USER_AGENT: "24hoursosmstatsindonesia/1.0 (+https://github.com/${{ github.repository }})"
+        run: python scripts/build_stats.py
+
+      - name: Save cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: osmstats-${{ github.run_id }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
