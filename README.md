@@ -13,6 +13,15 @@ Statistik OpenStreetMap Indonesia dalam 24 jam terakhir. Diperbarui otomatis set
 | 5 | Top 10 provinsi | OSM API `/changesets` + batas provinsi geoBoundaries |
 | 6 | Jumlah new mapper | OSM API `/users` (tanggal akun dibuat) |
 | 7 | Diskusi changeset | OSM API `/changesets` (`comments_count`) |
+| 8 | Topik forum OSM | Forum community.openstreetmap.org (Discourse) |
+| 9 | Catatan peta dibuka/diselesaikan | OSM API `/notes` |
+| 10 | Sambut new mapper (tombol kirim pesan) | OSM API `/users` |
+| 11 | Changeset yang perlu dicek | Diff per jam + umur akun |
+| 12 | Editor, hashtag, jam paling sibuk, peta sebaran | OSM API `/changesets` |
+| 13 | Tren 7 hari | Riwayat yang disimpan di cache |
+| 14 | Proyek HOT Tasking Manager | API Tasking Manager |
+| 15 | Edit terorganisir | Daftar akun di `config/organised_editing.json` |
+| 16 | Ringkasan harian Telegram | Bot Telegram (opsional) |
 
 ## Cara pasang
 
@@ -31,6 +40,21 @@ Statistik OpenStreetMap Indonesia dalam 24 jam terakhir. Diperbarui otomatis set
 - `site/index.html` membaca `data.json` dan menampilkannya.
 - Folder `cache/` (disimpan dengan actions/cache) berisi ringkasan diff per jam, batas provinsi dan snapshot Osmose, supaya tiap jam hanya memproses 1 file diff baru.
 
+## Ringkasan harian ke Telegram (opsional)
+
+1. Di Telegram, chat dengan **@BotFather**, kirim `/newbot`, ikuti langkahnya, lalu salin token yang diberikan.
+2. Masukkan bot itu ke channel atau grup komunitas sebagai admin.
+3. Di repo GitHub, buka **Settings → Secrets and variables → Actions → New repository secret**, lalu buat dua secret:
+   - `TELEGRAM_BOT_TOKEN` berisi token dari BotFather
+   - `TELEGRAM_CHAT_ID` berisi `@namachannel` (channel publik) atau ID angka grup, misalnya `-1001234567890`
+4. Ringkasan dikirim sekali sehari sekitar pukul 07.23 WIB. Untuk mencoba langsung, buka tab Actions, pilih **Run workflow**, centang **Kirim ringkasan ke Telegram sekarang**.
+
+Pesan dikirim atas nama bot dan diberi label ringkasan otomatis. Token tidak pernah tertulis di kode.
+
+## Edit terorganisir
+
+Isi `config/organised_editing.json` dengan nama tim dan username OSM anggotanya, contohnya `{"Nama Tim": ["user1", "user2"]}`. Daftar resmi ada di halaman wiki OSM *Organised Editing/Activities*. Kotak ini baru muncul di website setelah file tersebut diisi.
+
 ## Batasan yang perlu diketahui
 
 - **Provinsi** ditentukan dari titik tengah kotak (bbox) changeset. Changeset yang lebarnya lebih dari 5 derajat dilewati, karena itu biasanya edit massal lintas wilayah.
@@ -39,6 +63,9 @@ Statistik OpenStreetMap Indonesia dalam 24 jam terakhir. Diperbarui otomatis set
 - **Issue Osmose** bukan per 24 jam secara langsung. Website membandingkan jumlah issue terbuka sekarang dengan snapshot sekitar 24 jam lalu. Perbandingan ini baru muncul setelah situs berjalan satu hari. Osmose juga tidak memperbarui setiap provinsi setiap jam.
 - **New mapper** = akun yang dibuat dalam 30 hari terakhir (ubah `NEW_MAPPER_DAYS` di script).
 - **Diskusi** = changeset dalam jendela 24 jam yang punya komentar. Komentar baru pada changeset lama tidak terhitung.
+- **Changeset yang perlu dicek** hanya ditandai dengan aturan sederhana (penghapusan di atas 500 objek, penghapusan lebih dari separuh isi changeset, atau akun baru dengan lebih dari 500 perubahan). Tanda ini bukan tuduhan, hanya petunjuk untuk dilihat.
+- **Tren 7 hari** baru terisi setelah situs berjalan beberapa hari, karena riwayat mulai dicatat sejak fitur ini dipasang.
+- **Tasking Manager**: alamat API-nya bisa berubah. Kalau tidak tersambung, kotaknya menampilkan pesan dan bagian lain tetap jalan.
 - Jadwal GitHub Actions bisa terlambat beberapa menit saat server GitHub sibuk. Workflow terjadwal juga berhenti otomatis kalau repo tidak ada aktivitas selama 60 hari.
 
 ## Lisensi data
