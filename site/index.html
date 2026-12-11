@@ -78,6 +78,7 @@ footer a{color:var(--accent)}
     <section><h2>Issue Osmose</h2><p class="sub" id="osmose-sub">Warning yang terdeteksi Osmose di Indonesia.</p><div id="osmose"></div></section>
     <section><h2>New mapper</h2><p class="sub" id="nm-sub"></p><div id="newmappers"></div></section>
     <section><h2>Diskusi changeset</h2><p class="sub">Changeset 24 jam terakhir yang memiliki komentar.</p><div id="disc"></div></section>
+    <section><h2>Topik di forum OSM</h2><p class="sub" id="forum-sub">Topik di forum komunitas OSM yang aktif dalam 24 jam terakhir.</p><div id="forum"></div></section>
   </div>
 
   <footer>
@@ -125,7 +126,8 @@ fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
     <div class="kpi"><b>${fmt(a.modify.total)}</b><small>modified</small></div>
     <div class="kpi delete"><b>${fmt(a.delete.total)}</b><small>deleted</small></div>
     <div class="kpi"><b>${fmt(d.new_mappers.count)}</b><small>new mapper</small></div>
-    <div class="kpi"><b>${fmt(d.discussions.changesets_with_comments)}</b><small>changeset didiskusikan</small></div>`;
+    <div class="kpi"><b>${fmt(d.discussions.changesets_with_comments)}</b><small>changeset didiskusikan</small></div>
+    <div class="kpi"><b>${d.forum ? fmt(d.forum.active_topics) : "–"}</b><small>topik forum aktif</small></div>`;
 
   bars(document.getElementById("users"), d.top_contributors,
     r => `<a href="${osmUser(r.user)}" target="_blank" rel="noopener">${esc(r.user)}</a>${r.new_mapper ? '<span class="tag">baru</span>' : ""}`,
@@ -164,6 +166,21 @@ fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
       `<div class="row"><span class="rank">${c.comments}</span>
        <span class="label"><a href="${osmCs(c.id)}" target="_blank" rel="noopener">#${c.id}</a> · ${esc(c.user)}<br><small class="sub">${esc(c.comment)}</small></span>
        <span class="num"><small>${esc(c.province)}</small></span></div>`).join("");
+
+  const f = d.forum;
+  const fel = document.getElementById("forum");
+  if (!f) { fel.innerHTML = '<p class="empty">Forum tidak bisa dihubungi saat pembaruan terakhir.</p>'; }
+  else {
+    document.getElementById("forum-sub").innerHTML =
+      `Dari <a href="${f.category_url}" target="_blank" rel="noopener">kategori Indonesia</a> dan topik lain yang menyebut Indonesia. ${fmt(f.new_topics)} topik baru.`;
+    fel.innerHTML = `<div class="big">${fmt(f.active_topics)}</div>` + (f.topics.length
+      ? f.topics.slice(0, 10).map(t =>
+        `<div class="row"><span class="rank">${t.posts_count ?? ""}</span>
+         <span class="label"><a href="${t.url}" target="_blank" rel="noopener">${esc(t.title)}</a>${t.new ? '<span class="tag">baru</span>' : ""}
+         <br><small class="sub">${esc(t.source)} · terakhir oleh ${esc(t.last_poster || "?")} · ${timeAgo(t.last_posted_at)}</small></span>
+         <span class="num"><small>${fmt(t.views)} dilihat</small></span></div>`).join("")
+      : '<p class="empty">Tidak ada topik aktif dalam 24 jam terakhir.</p>');
+  }
 }).catch(e => {
   document.getElementById("meta").textContent = "Gagal memuat data.json";
   console.error(e);

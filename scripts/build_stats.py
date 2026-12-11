@@ -43,6 +43,11 @@ REPL_HOUR = "https://planet.openstreetmap.org/replication/hour"
 OSMOSE = "https://osmose.openstreetmap.fr/en/issues/open.json"
 GEOBOUNDARIES_API = "https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM1/"
 
+# Forum OSM (Discourse)
+FORUM = "https://community.openstreetmap.org"
+FORUM_CATEGORY = "communities/id/58"      # kategori Communities > Indonesia
+FORUM_SEARCH_TERMS = ["indonesia"]        # dicari juga di kategori lain
+
 # Kotak kasar Indonesia (min_lon, min_lat, max_lon, max_lat)
 INDONESIA_BBOX = (94.7, -11.2, 141.1, 6.3)
 
@@ -372,6 +377,72 @@ def fetch_osmose():
 
 
 # ---------------------------------------------------------------------------
+# 5. Forum OSM (community.openstreetmap.org, Discourse)
+# ---------------------------------------------------------------------------
+
+def _forum_topic(t, source):
+    return {
+        "id": t["id"],
+        "title": t.get("title") or t.get("fancy_title"),
+        "url": f"{FORUM}/t/{t.get('slug', 'topic')}/{t['id']}",
+        "created_at": t.get("created_at"),
+        "last_posted_at": t.get("last_posted_at") or t.get("bumped_at"),
+        "posts_count": t.get("posts_count"),
+        "views": t.get("views"),
+        "last_poster": t.get("last_poster_username"),
+        "source": source,
+    }
+
+
+def fetch_forum():
+    topics = {}
+
+    # a) Topik di kategori Indonesia yang ada aktivitas dalam 24 jam
+    for page in range(5):
+        data = get_json(f"{FORUM}/c/{FORUM_CATEGORY}/l/latest.json?page={page}")
+        batch = data.get("topic_list", {}).get("topics", [])
+        older_seen = False
+        for t in batch:
+            last = t.get("last_posted_at") or t.get("bumped_at")
+            if last and parse_time(last) >= START:
+                topics[t["id"]] = _forum_topic(t, "kategori Indonesia")
+            elif not t.get("pinned"):
+                older_seen = True
+        if older_seen or not batch or not data["topic_list"].get("more_topics_url"):
+            break
+        time.sleep(1)
+
+    # b) Topik di kategori lain yang menyebut Indonesia
+    day = (START - timedelta(days=1)).strftime("%Y-%m-%d")
+    for term in FORUM_SEARCH_TERMS:
+        q = urllib.parse.quote(f"{term} after:{day} order:latest")
+        try:
+            data = get_json(f"{FORUM}/search.json?q={q}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! pencarian forum '{term}' gagal: {e}", file=sys.stderr)
+            continue
+        tmap = {t["id"]: t for t in data.get("topics", [])}
+        for p in data.get("posts", []):
+            if parse_time(p["created_at"]) < START:
+                continue
+            t = tmap.get(p["topic_id"])
+            if t and t["id"] not in topics:
+                topics[t["id"]] = _forum_topic(t, "pencarian")
+        time.sleep(2)
+
+    rows = sorted(topics.values(), key=lambda r: r["last_posted_at"] or "", reverse=True)
+    start_s = iso(START)
+    for r in rows:
+        r["new"] = bool(r["created_at"] and r["created_at"] >= start_s)
+    return {
+        "category_url": f"{FORUM}/c/{FORUM_CATEGORY}",
+        "active_topics": len(rows),
+        "new_topics": sum(r["new"] for r in rows),
+        "topics": rows[:15],
+    }
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -414,6 +485,13 @@ def main():
     except Exception as e:  # noqa: BLE001
         print(f"  ! Osmose gagal: {e}", file=sys.stderr)
         osmose = None
+
+    print("5. Forum OSM ...")
+    try:
+        forum = fetch_forum()
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! Forum gagal: {e}", file=sys.stderr)
+        forum = None
 
     # --- agregasi ---------------------------------------------------------
     per_user = defaultdict(lambda: {"changes": 0, "changesets": 0})
@@ -490,6 +568,7 @@ def main():
             "list": sorted(discussions, key=lambda d: -d["comments"])[:20],
         },
         "top_editors": [{"editor": k, "changesets": v} for k, v in editors.most_common(8)],
+        "forum": forum,
     }
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
