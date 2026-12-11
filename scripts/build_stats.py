@@ -20,6 +20,7 @@ import gzip
 import io
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -101,7 +102,8 @@ def iso(dt):
 
 
 def parse_time(s):
-    return datetime.strptime(s[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    # menerima "2026-12-11T09:00:00Z", "...00.123Z" dan "2026-12-11 09:00:00 UTC"
+    return datetime.strptime(s[:19].replace(" ", "T"), "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
 
 
 # ---------------------------------------------------------------------------
@@ -443,8 +445,166 @@ def fetch_forum():
 
 
 # ---------------------------------------------------------------------------
+# 6. Catatan peta (OSM Notes)
+# ---------------------------------------------------------------------------
+
+def fetch_notes(provinces):
+    """Catatan yang dibuka atau ditutup dalam 24 jam terakhir.
+
+    API membatasi luas kotak (25 derajat persegi), jadi wilayah Indonesia
+    dipecah menjadi kotak 5 x 5 derajat. Kotak yang tidak menyentuh provinsi
+    mana pun dilewati.
+    """
+    minx, miny, maxx, maxy = INDONESIA_BBOX
+    notes = {}
+    x = minx
+    while x < maxx:
+        y = miny
+        while y < maxy:
+            tile = (x, y, min(x + 5, maxx), min(y + 5, maxy))
+            touches = any(not (p["bbox"][2] < tile[0] or p["bbox"][0] > tile[2] or
+                               p["bbox"][3] < tile[1] or p["bbox"][1] > tile[3])
+                          for p in provinces)
+            if touches:
+                url = (f"{OSM_API}/notes.json?bbox={tile[0]},{tile[1]},{tile[2]},{tile[3]}"
+                       f"&closed=1&limit=10000")
+                try:
+                    for f in get_json(url).get("features", []):
+                        notes[f["properties"]["id"]] = f
+                except Exception as e:  # noqa: BLE001
+                    print(f"  ! notes {tile}: {e}", file=sys.stderr)
+                time.sleep(1)
+            y += 5
+        x += 5
+
+    opened, closed = [], []
+    for f in notes.values():
+        p = f["properties"]
+        lon, lat = f["geometry"]["coordinates"]
+        prov = province_of(lon, lat, provinces)
+        if not prov:
+            continue
+        comments = p.get("comments") or []
+        first = comments[0] if comments else {}
+        row = {
+            "id": p["id"],
+            "url": f"https://www.openstreetmap.org/note/{p['id']}",
+            "province": prov,
+            "lat": round(lat, 5), "lon": round(lon, 5),
+            "text": (first.get("text") or "")[:160],
+            "by": first.get("user") or "anonim",
+        }
+        if p.get("date_created") and parse_time(p["date_created"]) >= START:
+            opened.append(row | {"time": p["date_created"]})
+        if p.get("closed_at") and parse_time(p["closed_at"]) >= START:
+            closer = next((c.get("user") for c in reversed(comments) if c.get("action") == "closed"), None)
+            closed.append(row | {"time": p["closed_at"], "closed_by": closer or "anonim"})
+
+    opened.sort(key=lambda r: r["time"], reverse=True)
+    closed.sort(key=lambda r: r["time"], reverse=True)
+    return {
+        "opened": len(opened),
+        "closed": len(closed),
+        "opened_list": opened[:15],
+        "closed_list": closed[:10],
+    }
+
+
+# ---------------------------------------------------------------------------
+# 7. Proyek HOT Tasking Manager di Indonesia
+# ---------------------------------------------------------------------------
+
+TM_API_HOSTS = [
+    "https://tasking-manager-production-api.hotosm.org/api/v2",
+    "https://tasking-manager-tm4-production-api.hotosm.org/api/v2",
+]
+
+
+def fetch_tasking_manager():
+    q = "country=Indonesia&orderBy=last_updated&orderByType=DESC&projectStatuses=PUBLISHED&page=1"
+    for host in TM_API_HOSTS:
+        try:
+            data = get_json(f"{host}/projects/?{q}", timeout=60, retries=1)
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! Tasking Manager {host}: {e}", file=sys.stderr)
+            continue
+        rows = []
+        for p in data.get("results", []):
+            upd = p.get("lastUpdated")
+            rows.append({
+                "id": p.get("projectId"),
+                "name": p.get("name"),
+                "url": f"https://tasks.hotosm.org/projects/{p.get('projectId')}",
+                "organisation": p.get("organisationName"),
+                "mapped": p.get("percentMapped"),
+                "validated": p.get("percentValidated"),
+                "last_updated": upd,
+                "active_24h": bool(upd and parse_time(upd) >= START),
+            })
+        return {
+            "active_24h": sum(r["active_24h"] for r in rows),
+            "projects": rows[:10],
+        }
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 8. Edit terorganisir (diisi manual di config/organised_editing.json)
+# ---------------------------------------------------------------------------
+
+def load_organised_teams():
+    path = os.path.join(ROOT, "config", "organised_editing.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    teams = {}
+    for team, users in data.items():
+        if team.startswith("_"):
+            continue
+        for u in users:
+            teams[u.strip().lower()] = team
+    return teams
+
+
+# ---------------------------------------------------------------------------
+# 9. Riwayat untuk tren 7 hari
+# ---------------------------------------------------------------------------
+
+def update_history(summary):
+    path = os.path.join(CACHE, "history.json")
+    hist = []
+    if os.path.exists(path):
+        with open(path) as f:
+            hist = json.load(f)
+    hist = [h for h in hist if h["time"] != summary["time"]] + [summary]
+    hist = [h for h in hist if parse_time(h["time"]) > NOW - timedelta(days=8, hours=2)]
+    hist.sort(key=lambda h: h["time"])
+    with open(path, "w") as f:
+        json.dump(hist, f)
+
+    def closest(target, tolerance_h):
+        best = min(hist, key=lambda h: abs((parse_time(h["time"]) - target).total_seconds()))
+        diff = abs((parse_time(best["time"]) - target).total_seconds()) / 3600
+        return best if diff <= tolerance_h else None
+
+    previous = closest(NOW - timedelta(hours=24), 4)
+    daily = []
+    for d in range(6, -1, -1):
+        h = closest(NOW - timedelta(days=d), 4)
+        if h:
+            daily.append({"time": h["time"], **{k: h[k] for k in
+                          ("contributors", "changesets", "changes", "create", "modify", "delete")}})
+    return {"previous": previous, "daily": daily, "first_record": hist[0]["time"]}
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
+HASHTAG_RE = re.compile(r"#[\w][\w\-]*", re.UNICODE)
+WIB = timezone(timedelta(hours=7))
+
 
 def main():
     os.makedirs(CACHE, exist_ok=True)
@@ -466,17 +626,19 @@ def main():
     summaries = load_hour_summaries(candidate_ids)
 
     actions = {a: Counter() for a in ("create", "modify", "delete")}
+    cs_actions = defaultdict(Counter)   # per changeset: create/modify/delete
     tags = Counter()
-    start_s, now_s = iso(START), iso(NOW)
+    start_s = iso(START)
     for summ in summaries:
         for cs_id, s in summ.items():
-            if int(cs_id) not in id_cs:
+            cid = int(cs_id)
+            if cid not in id_cs:
                 continue
-            # lewati bagian yang sepenuhnya di luar jendela 24 jam
             if s.get("last") and s["last"] < start_s:
                 continue
             for a in actions:
                 actions[a].update(s[a])
+                cs_actions[cid][a] += sum(s[a].values())
             tags.update(s["tags"])
 
     print("4. Osmose ...")
@@ -493,81 +655,171 @@ def main():
         print(f"  ! Forum gagal: {e}", file=sys.stderr)
         forum = None
 
+    print("6. Catatan peta ...")
+    try:
+        notes = fetch_notes(provinces)
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! Notes gagal: {e}", file=sys.stderr)
+        notes = None
+
+    print("7. Tasking Manager ...")
+    tasking = fetch_tasking_manager()
+
     # --- agregasi ---------------------------------------------------------
-    per_user = defaultdict(lambda: {"changes": 0, "changesets": 0})
+    cutoff = NOW - timedelta(days=NEW_MAPPER_DAYS)
+    new_uids = {uid for uid, u in users.items()
+                if u.get("account_created") and parse_time(u["account_created"]) >= cutoff}
+
+    per_user = defaultdict(lambda: {"changes": 0, "changesets": 0, "provinces": Counter()})
     per_prov = defaultdict(lambda: {"changes": 0, "changesets": 0, "users": set()})
-    discussions = []
+    discussions, hashtags, editors = [], Counter(), Counter()
+    hours = [0] * 24
+    points, flagged = [], []
+    no_comment = 0
+    teams = load_organised_teams()
+    team_stats = defaultdict(lambda: {"changes": 0, "changesets": 0, "users": set()})
+
     for cs in changesets:
         name = cs.get("user", "?")
-        per_user[name]["changes"] += cs.get("changes_count", 0)
-        per_user[name]["changesets"] += 1
-        per_user[name]["uid"] = cs.get("uid")
+        uid = cs.get("uid")
+        n = cs.get("changes_count", 0)
+        t = cs.get("tags") or {}
+        comment = (t.get("comment") or "").strip()
+
+        u = per_user[name]
+        u["changes"] += n
+        u["changesets"] += 1
+        u["uid"] = uid
+        u["provinces"][cs["province"]] += n
+
         p = per_prov[cs["province"]]
-        p["changes"] += cs.get("changes_count", 0)
+        p["changes"] += n
         p["changesets"] += 1
         p["users"].add(name)
+
         if cs.get("comments_count", 0) > 0:
-            discussions.append({
-                "id": cs["id"], "user": name, "province": cs["province"],
-                "comments": cs["comments_count"],
-                "comment": (cs.get("tags") or {}).get("comment", "")[:140],
-            })
+            discussions.append({"id": cs["id"], "user": name, "province": cs["province"],
+                                "comments": cs["comments_count"], "comment": comment[:140]})
 
-    cutoff = NOW - timedelta(days=NEW_MAPPER_DAYS)
+        # hashtag: dari tag "hashtags" dan dari teks komentar
+        tagset = {h.strip().lower() for h in (t.get("hashtags") or "").split(";") if h.strip()}
+        tagset |= {h.lower() for h in HASHTAG_RE.findall(comment)}
+        for h in tagset:
+            hashtags[h if h.startswith("#") else "#" + h] += 1
+
+        editors[(t.get("created_by") or "?").split(" ")[0].split("/")[0]] += 1
+
+        if cs.get("created_at"):
+            hours[parse_time(cs["created_at"]).astimezone(WIB).hour] += n
+
+        lon = (cs["min_lon"] + cs["max_lon"]) / 2
+        lat = (cs["min_lat"] + cs["max_lat"]) / 2
+        points.append([round(lat, 4), round(lon, 4), n, cs["id"], name])
+
+        # changeset yang perlu dicek
+        if len(comment) < 3:
+            no_comment += 1
+        acts = cs_actions.get(cs["id"], Counter())
+        reasons = []
+        if acts["delete"] >= 500:
+            reasons.append(f"menghapus {acts['delete']} objek")
+        elif acts["delete"] >= 100 and acts["delete"] > 0.5 * max(1, sum(acts.values())):
+            reasons.append(f"sebagian besar penghapusan ({acts['delete']} objek)")
+        if uid in new_uids and n >= 500:
+            reasons.append(f"akun baru dengan {n} perubahan")
+        if reasons:
+            flagged.append({"id": cs["id"], "user": name, "province": cs["province"],
+                            "changes": n, "reasons": reasons,
+                            "comment": comment[:120] or "(tanpa komentar)"})
+
+        team = teams.get(name.lower())
+        if team:
+            ts = team_stats[team]
+            ts["changes"] += n
+            ts["changesets"] += 1
+            ts["users"].add(name)
+
     new_mappers = []
-    for uid, u in users.items():
-        if u.get("account_created") and parse_time(u["account_created"]) >= cutoff:
-            new_mappers.append({"name": u["name"], "account_created": u["account_created"],
-                                "changesets_total": u["changesets_total"]})
+    for uid in new_uids:
+        u = users[uid]
+        pu = per_user.get(u["name"], {})
+        new_mappers.append({
+            "name": u["name"],
+            "account_created": u["account_created"],
+            "changesets_total": u["changesets_total"],
+            "changes_24h": pu.get("changes", 0),
+            "province": pu["provinces"].most_common(1)[0][0] if pu.get("provinces") else None,
+        })
 
-    top_users = sorted(
-        ({"user": k, **v} for k, v in per_user.items()),
-        key=lambda r: -r["changes"],
-    )[:10]
+    top_users = sorted(({"user": k, "changes": v["changes"], "changesets": v["changesets"],
+                         "uid": v.get("uid")} for k, v in per_user.items()),
+                       key=lambda r: -r["changes"])[:10]
+    new_names = {m["name"] for m in new_mappers}
     for r in top_users:
-        u = users.get(r.get("uid"), {})
-        r["new_mapper"] = any(n["name"] == r["user"] for n in new_mappers)
-        r["changesets_total"] = u.get("changesets_total")
+        r["new_mapper"] = r["user"] in new_names
+        r["changesets_total"] = users.get(r["uid"], {}).get("changesets_total")
 
-    top_prov = sorted(
-        ({"province": k, "changes": v["changes"], "changesets": v["changesets"],
-          "users": len(v["users"])} for k, v in per_prov.items()),
-        key=lambda r: -r["changes"],
-    )[:10]
+    top_prov = sorted(({"province": k, "changes": v["changes"], "changesets": v["changesets"],
+                        "users": len(v["users"])} for k, v in per_prov.items()),
+                      key=lambda r: -r["changes"])[:10]
 
-    editors = Counter()
-    for cs in changesets:
-        ed = (cs.get("tags") or {}).get("created_by", "?").split(" ")[0]
-        editors[ed] += 1
+    total_changes = sum(cs.get("changes_count", 0) for cs in changesets)
+    action_out = {a: {"total": sum(c.values()), "node": c.get("node", 0),
+                      "way": c.get("way", 0), "relation": c.get("relation", 0)}
+                  for a, c in actions.items()}
+
+    trend = update_history({
+        "time": iso(NOW),
+        "contributors": len(per_user),
+        "changesets": len(changesets),
+        "changes": total_changes,
+        "create": action_out["create"]["total"],
+        "modify": action_out["modify"]["total"],
+        "delete": action_out["delete"]["total"],
+        "new_mappers": len(new_mappers),
+    })
+
+    points.sort(key=lambda r: -r[2])
 
     out = {
         "generated_at": iso(NOW),
         "window": {"start": iso(START), "end": iso(NOW)},
-        "summary": {
-            "changesets": len(changesets),
-            "contributors": len(per_user),
-            "changes": sum(cs.get("changes_count", 0) for cs in changesets),
-        },
+        "summary": {"changesets": len(changesets), "contributors": len(per_user),
+                    "changes": total_changes},
+        "trend": trend,
         "top_contributors": top_users,
         "top_tags": [{"tag": k, "count": v} for k, v in tags.most_common(15)],
         "osmose": osmose,
-        "actions": {
-            a: {"total": sum(c.values()), "node": c.get("node", 0),
-                "way": c.get("way", 0), "relation": c.get("relation", 0)}
-            for a, c in actions.items()
-        },
+        "actions": action_out,
         "top_provinces": top_prov,
         "new_mappers": {
             "definition_days": NEW_MAPPER_DAYS,
             "count": len(new_mappers),
-            "list": sorted(new_mappers, key=lambda r: r["account_created"], reverse=True)[:20],
+            "list": sorted(new_mappers, key=lambda r: r["account_created"], reverse=True)[:50],
         },
         "discussions": {
             "changesets_with_comments": len(discussions),
             "total_comments": sum(d["comments"] for d in discussions),
             "list": sorted(discussions, key=lambda d: -d["comments"])[:20],
         },
-        "top_editors": [{"editor": k, "changesets": v} for k, v in editors.most_common(8)],
+        "top_editors": [{"editor": k, "changesets": v} for k, v in editors.most_common(10)],
+        "hashtags": [{"tag": k, "changesets": v} for k, v in hashtags.most_common(15)],
+        "hours_wib": hours,
+        "map_points": points[:1500],
+        "review": {
+            "flagged": sorted(flagged, key=lambda r: -r["changes"])[:20],
+            "flagged_count": len(flagged),
+            "no_comment": no_comment,
+        },
+        "notes": notes,
+        "tasking_manager": tasking,
+        "organised_editing": sorted(
+            ({"team": k, "changes": v["changes"], "changesets": v["changesets"],
+              "users": len(v["users"]),
+              "share": round(100 * v["changes"] / total_changes, 1) if total_changes else 0}
+             for k, v in team_stats.items()),
+            key=lambda r: -r["changes"]),
+        "organised_configured": bool(teams),
         "forum": forum,
     }
 
