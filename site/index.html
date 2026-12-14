@@ -13,6 +13,7 @@
   --bg:#ffffff; --soft:#f6faf6; --panel:#ffffff; --ink:#24322a; --muted:#6b7a70; --line:#e6ede7;
   --green:#418639; --green-2:#3b9a3e; --green-soft:#dcf8e0; --bar:#8cc78f;
   --warn:#c0622b; --warn-soft:#fbeee4;
+  --lv0:#eef1ee; --lv1:#dcf8e0; --lv2:#ade3b2; --lv3:#78c97f; --lv4:#4c9e4f; --lv5:#2c6626;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Nunito",system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -59,10 +60,13 @@ code{font-family:inherit;font-weight:700;color:var(--green)}
 .hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:120px;margin-top:6px}
 .hours i{display:block;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px}
 .hours-lbl{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;font-size:10px;color:var(--muted);text-align:center}
-.daily{display:flex;gap:8px;align-items:end;height:110px;margin-top:6px}
-.daily div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%}
-.daily i{display:block;width:100%;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px}
-.daily small{font-size:10px;color:var(--muted);margin-top:4px}
+.squares{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:6px}
+.squares i{display:block;aspect-ratio:1;border-radius:5px;background:var(--lv0)}
+.squares i.today{outline:2px solid var(--ink);outline-offset:1px}
+.sq-dates{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:11px;color:var(--muted);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
 #map{height:420px;border-radius:12px}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
 footer a{color:var(--green)}
@@ -85,7 +89,7 @@ footer a{color:var(--green)}
     <section><h2>Top 10 kontributor</h2><p class="sub">Diurutkan menurut jumlah perubahan di changeset Indonesia.</p><div id="users"></div></section>
     <section><h2>Top 10 provinsi</h2><p class="sub">Provinsi ditentukan dari titik tengah kotak changeset.</p><div id="provs"></div></section>
     <section><h2>Jam paling sibuk (WIB)</h2><p class="sub">Jumlah perubahan menurut jam changeset dibuat.</p><div id="hours"></div></section>
-    <section><h2>Tren 7 hari</h2><p class="sub" id="trend-sub">Jumlah perubahan dalam 24 jam, dicatat setiap hari.</p><div id="trend"></div></section>
+    <section><h2>Tren 30 hari</h2><p class="sub" id="trend-sub">Satu kotak satu hari. Warna makin tua berarti makin banyak perubahan dalam 24 jam pada hari itu.</p><div id="trend"></div></section>
     <section><h2>Tag yang paling banyak disentuh</h2><p class="sub">Tag pada elemen yang dibuat atau diubah.</p><div id="tags"></div></section>
     <section><h2>Editor yang dipakai</h2><p class="sub">Jumlah changeset per aplikasi edit.</p><div id="editors"></div></section>
     <section><h2>Kampanye dan hashtag</h2><p class="sub">Hashtag di changeset, misalnya proyek Tasking Manager, MapRoulette atau mapathon.</p><div id="hashtags"></div></section>
@@ -200,13 +204,25 @@ fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
     <p class="sub" style="margin-top:8px">Paling sibuk sekitar pukul ${String(busiest).padStart(2, "0")}.00 WIB.</p>` : empty("Belum ada data.");
 
   const t = d.trend || {};
-  if (t.daily && t.daily.length > 1) {
-    const dmax = Math.max(...t.daily.map(x => x.changes), 1);
-    $("trend").innerHTML = `<div class="daily">${t.daily.map(x =>
-      `<div title="${fmt(x.changes)} perubahan, ${fmt(x.contributors)} kontributor"><i style="height:${(x.changes / dmax * 100).toFixed(1)}%"></i>
-       <small>${new Date(x.time).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</small></div>`).join("")}</div>`;
+  const days = (t.daily || []).filter(x => x.date);
+  const recorded = days.filter(x => x.changes != null);
+  if (days.length && recorded.length) {
+    // Lima tingkat warna, dibagi rata dari 0 sampai nilai tertinggi di kotak yang tampil.
+    const top = Math.max(...recorded.map(x => x.changes), 1);
+    const level = v => v == null ? 0 : v <= 0 ? 1 : Math.min(5, Math.ceil(v / top * 5));
+    const label = iso => new Date(iso + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+    const step = top / 5;
+    const range = i => i === 1 ? `≤ ${fmt(Math.round(step))}` : i === 5 ? `> ${fmt(Math.round(step * 4))}` : `${fmt(Math.round(step * (i - 1)))}–${fmt(Math.round(step * i))}`;
+    $("trend").innerHTML =
+      `<div class="squares">${days.map((x, i) =>
+        `<i class="${i === days.length - 1 ? "today" : ""}" style="background:var(--lv${level(x.changes)})"
+            title="${label(x.date)}: ${x.changes == null ? "tidak ada catatan" : fmt(x.changes) + " perubahan, " + fmt(x.contributors) + " kontributor"}"></i>`).join("")}</div>
+       <div class="sq-dates"><span>${label(days[0].date)}</span><span>hari ini</span></div>
+       <div class="legend">${[1, 2, 3, 4, 5].map(i => `<span><i style="background:var(--lv${i})"></i>${range(i)}</span>`).join("")}
+         <span><i style="background:var(--lv0)"></i>belum tercatat</span></div>
+       <p class="sub" style="margin:10px 0 0">Tertinggi: ${fmt(top)} perubahan. ${recorded.length < days.length ? `Riwayat mulai dicatat ${new Date(t.first_record).toLocaleDateString("id-ID")}, kotak abu-abu akan terisi seiring waktu.` : ""}</p>`;
   } else {
-    $("trend").innerHTML = empty(`Riwayat mulai dicatat ${t.first_record ? new Date(t.first_record).toLocaleDateString("id-ID") : "hari ini"}. Grafik muncul setelah 2 hari.`);
+    $("trend").innerHTML = empty("Riwayat belum tersedia.");
   }
 
   bars($("tags"), d.top_tags.slice(0, 10), r => `<code>${esc(r.tag)}</code>`, r => r.count);
