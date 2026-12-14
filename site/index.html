@@ -14,63 +14,99 @@
   --green:#418639; --green-2:#3b9a3e; --green-soft:#dcf8e0; --bar:#8cc78f;
   --warn:#c0622b; --warn-soft:#fbeee4;
   --lv0:#eef1ee; --lv1:#dcf8e0; --lv2:#ade3b2; --lv3:#78c97f; --lv4:#4c9e4f; --lv5:#2c6626;
+  --create:#418639; --modify:#8cc78f; --delete:#c0622b;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Nunito",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.topbar{height:6px;background:var(--green)}
-.wrap{max-width:1140px;margin:0 auto;padding:32px 16px 64px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line)}
-h1{font-size:clamp(26px,4.5vw,40px);line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
-h1 span{color:var(--green)}
-h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green);margin:36px 0 12px}
-.meta{font-size:13px;line-height:1.5;color:var(--muted);text-align:right}
-.banner{background:var(--green-soft);color:var(--green);border-radius:12px;padding:10px 16px;margin-bottom:18px;font-weight:700}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:8px}
-.kpi{background:var(--soft);border-radius:14px;padding:16px 18px}
-.kpi b{display:block;font-size:28px;font-weight:800;line-height:1.1;color:var(--ink)}
-.kpi small{color:var(--muted);font-size:13px}
-.kpi .d{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.kpi .d.up{color:var(--green)} .kpi .d.down{color:var(--warn)}
-.kpi.create b{color:var(--green)} .kpi.delete b{color:var(--warn)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-width:0}
-section.wide{grid-column:1/-1}
-section h2{font-size:16px;font-weight:800;margin:0 0 2px}
-section p.sub{margin:0 0 12px;color:var(--muted);font-size:13px}
-.num{font-size:13px;font-weight:700;white-space:nowrap}
-.row{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.rank{color:var(--muted);font-size:12px;font-weight:700}
-.label{min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Nunito",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
 a{color:inherit}
-.label a{text-decoration:none;color:var(--ink)}
+.topbar{height:5px;background:var(--green)}
+.wrap{max-width:1140px;margin:0 auto;padding:20px 16px 40px}
+
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.1;margin:0;font-weight:800}
+h1 span{color:var(--green)}
+.meta{font-size:12px;color:var(--muted)}
+.banner{background:var(--green-soft);color:var(--green);border-radius:10px;padding:8px 14px;margin-bottom:12px;font-weight:700}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--soft);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi b{display:block;font-size:22px;font-weight:800;line-height:1.15}
+.kpi small{color:var(--muted);font-size:12px}
+.kpi .d{display:block;font-size:11px;color:var(--muted)}
+.kpi .d.up{color:var(--green)} .kpi .d.down{color:var(--warn)}
+.kpi.changes{grid-column:span 2}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0 4px;background:var(--lv0)}
+.stack i{display:block;height:100%}
+.stack-lbl{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--muted)}
+.stack-lbl span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+@media (max-width:420px){.kpi.changes{grid-column:1/-1}}
+
+#map{height:300px;border-radius:12px;margin-bottom:14px;background:var(--soft)}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{font:inherit;font-weight:700;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--green);border-bottom-color:var(--green)}
+.tabs button:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:6px}
+.tabs .count{display:inline-block;min-width:18px;font-size:11px;padding:0 6px;margin-left:4px;border-radius:9px;background:var(--warn-soft);color:var(--warn)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+section{border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+section.wide{grid-column:1/-1}
+.head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.head h2{font-size:15px;font-weight:800;margin:0}
+.head .note{font-size:12px;color:var(--muted);margin-left:auto}
+
+details.info{display:contents}
+details.info summary{list-style:none;cursor:pointer;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--muted);border:1px solid var(--line)}
+details.info summary::-webkit-details-marker{display:none}
+details.info[open] summary{color:var(--green);border-color:var(--green)}
+details.info p{order:9;flex-basis:100%;margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+.row{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.rank{color:var(--muted);font-size:11px;font-weight:700}
+.label{min-width:0}
+.label a{text-decoration:none}
 .label a:hover{color:var(--green);text-decoration:underline}
 .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.track{height:6px;background:var(--soft);border-radius:4px;margin-top:5px;overflow:hidden}
-.track i{display:block;height:100%;background:var(--bar);border-radius:4px}
-.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--green-soft);color:var(--green);margin-left:6px;vertical-align:1px}
+.small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-size:12px;font-weight:700;white-space:nowrap}
+.num small{font-weight:400;color:var(--muted)}
+.track{height:4px;background:var(--soft);border-radius:3px;margin-top:3px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--bar);border-radius:3px}
+.list.collapsed .row:nth-child(n+6){display:none}
+.more{font:inherit;font-size:12px;font-weight:700;color:var(--green);background:none;border:0;padding:6px 0 0;cursor:pointer}
+.more:focus-visible{outline:2px solid var(--green);border-radius:4px}
+.tag{display:inline-block;font-size:10px;font-weight:700;padding:0 7px;border-radius:9px;background:var(--green-soft);color:var(--green);margin-left:4px;vertical-align:1px}
 .tag.lvl-major,.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.warn{margin:2px 4px 0 0}
 code{font-family:inherit;font-weight:700;color:var(--green)}
-.big{font-size:38px;font-weight:800;line-height:1;margin:4px 0 8px}
-.pair{display:flex;gap:28px;flex-wrap:wrap}
-.pair div small{display:block;color:var(--muted)}
-.empty{color:var(--muted);font-style:italic}
-.btn{display:inline-block;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;white-space:nowrap}
+.empty{color:var(--muted);font-style:italic;margin:4px 0}
+.btn{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;white-space:nowrap}
 .btn:hover{background:var(--green-2)}
-.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;align-items:end;height:120px;margin-top:6px}
-.hours i{display:block;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px}
-.hours-lbl{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;font-size:10px;color:var(--muted);text-align:center}
-.squares{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:6px}
-.squares i{display:block;aspect-ratio:1;border-radius:5px;background:var(--lv0)}
-.squares i.today{outline:2px solid var(--ink);outline-offset:1px}
-.sq-dates{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
-.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:11px;color:var(--muted);margin-top:12px}
-.legend span{display:inline-flex;align-items:center;gap:4px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
-#map{height:420px;border-radius:12px}
-.scroll-list{max-height:380px;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-width:thin;scrollbar-color:var(--bar) transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.scroll-list{max-height:340px;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-width:thin;scrollbar-color:var(--bar) transparent}
 .scroll-list:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+
+.seg{display:inline-flex;margin-left:auto;background:var(--soft);border-radius:8px;padding:2px}
+.seg button{font:inherit;font-size:12px;font-weight:700;color:var(--muted);background:none;border:0;border-radius:6px;padding:2px 10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--green);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg button:focus-visible{outline:2px solid var(--green)}
+
+.time-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.time-pair h3{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 4px}
+.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:86px}
+.hours i{display:block;background:var(--bar);border-radius:3px 3px 0 0;min-height:2px}
+.hours i.peak{background:var(--green)}
+.hours-lbl{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;font-size:9px;color:var(--muted);text-align:center}
+.squares{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.squares i{display:block;aspect-ratio:1;border-radius:4px;background:var(--lv0)}
+.squares i.today{outline:2px solid var(--ink);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:10px;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:3px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+
+footer{margin-top:24px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:10px}
 footer a{color:var(--green)}
 </style>
 </head>
@@ -84,40 +120,83 @@ footer a{color:var(--green)}
   <div id="banner"></div>
 
   <div class="kpis" id="kpis"></div>
+  <div id="map" role="region" aria-label="Peta sebaran changeset"></div>
 
-  <h3>Aktivitas</h3>
-  <div class="grid">
-    <section class="wide"><h2>Peta sebaran edit</h2><p class="sub">Titik tengah setiap changeset. Ukuran lingkaran menunjukkan jumlah perubahan.</p><div id="map"></div></section>
-    <section><h2>Top 10 kontributor</h2><p class="sub">Diurutkan menurut jumlah perubahan di changeset Indonesia.</p><div id="users"></div></section>
-    <section><h2>Top 10 provinsi</h2><p class="sub">Provinsi ditentukan dari titik tengah kotak changeset.</p><div id="provs"></div></section>
-    <section><h2>Jam paling sibuk (WIB)</h2><p class="sub">Jumlah perubahan menurut jam changeset dibuat.</p><div id="hours"></div></section>
-    <section><h2>Tren 30 hari</h2><p class="sub" id="trend-sub">Satu kotak satu hari. Warna makin tua berarti makin banyak perubahan dalam 24 jam pada hari itu.</p><div id="trend"></div></section>
-    <section><h2>Tag yang paling banyak disentuh</h2><p class="sub">Tag pada elemen yang dibuat atau diubah.</p><div id="tags"></div></section>
-    <section><h2>Editor yang dipakai</h2><p class="sub">Jumlah changeset per aplikasi edit.</p><div id="editors"></div></section>
-    <section><h2>Kampanye dan hashtag</h2><p class="sub">Hashtag di changeset, misalnya proyek Tasking Manager, MapRoulette atau mapathon.</p><div id="hashtags"></div></section>
-    <section><h2>Proyek Tasking Manager</h2><p class="sub" id="tm-sub">Proyek HOT Tasking Manager di Indonesia.</p><div id="tm"></div></section>
+  <div class="tabs" role="tablist" aria-label="Bagian statistik">
+    <button role="tab" id="tab-aktivitas" aria-controls="panel-aktivitas" aria-selected="true">Aktivitas</button>
+    <button role="tab" id="tab-komunitas" aria-controls="panel-komunitas" aria-selected="false" tabindex="-1">Komunitas</button>
+    <button role="tab" id="tab-kualitas" aria-controls="panel-kualitas" aria-selected="false" tabindex="-1">Kualitas data<span class="count" id="count-kualitas" hidden></span></button>
   </div>
 
-  <h3>Komunitas</h3>
-  <div class="grid">
-    <section class="wide"><h2>Sambut new mapper</h2><p class="sub" id="nm-sub"></p><div id="newmappers" class="scroll-list" tabindex="0" aria-label="Daftar new mapper"></div></section>
-    <section><h2>Diskusi changeset</h2><p class="sub">Changeset 24 jam terakhir yang memiliki komentar.</p><div id="disc"></div></section>
-    <section><h2>Topik di forum OSM</h2><p class="sub" id="forum-sub">Topik di forum komunitas OSM yang aktif dalam 24 jam terakhir.</p><div id="forum"></div></section>
-    <section id="org-section" hidden><h2>Edit terorganisir</h2><p class="sub">Kontribusi tim perusahaan atau organisasi yang terdaftar.</p><div id="org"></div></section>
+  <div role="tabpanel" id="panel-aktivitas" aria-labelledby="tab-aktivitas" class="grid">
+    <section>
+      <div class="head"><h2>Kontributor teraktif</h2><details class="info"><summary aria-label="Keterangan">i</summary><p>Diurutkan menurut jumlah perubahan di changeset Indonesia.</p></details></div>
+      <div id="users" class="list collapsed"></div>
+    </section>
+    <section>
+      <div class="head"><h2>Provinsi teraktif</h2><details class="info"><summary aria-label="Keterangan">i</summary><p>Provinsi ditentukan dari titik tengah kotak changeset.</p></details></div>
+      <div id="provs" class="list collapsed"></div>
+    </section>
+    <section class="wide">
+      <div class="head"><h2>Waktu</h2><details class="info"><summary aria-label="Keterangan">i</summary><p>Kiri: jumlah perubahan menurut jam changeset dibuat (WIB). Kanan: satu kotak satu hari, warna makin tua berarti makin banyak perubahan dalam 24 jam pada hari itu.</p></details></div>
+      <div class="time-pair">
+        <div><h3 id="hours-title">Jam paling sibuk (WIB)</h3><div id="hours"></div></div>
+        <div><h3>Tren 30 hari</h3><div id="trend"></div></div>
+      </div>
+    </section>
+    <section>
+      <div class="head"><h2>Peringkat</h2>
+        <div class="seg" role="group" aria-label="Pilih peringkat">
+          <button type="button" data-rank="tags" aria-pressed="true">Tag</button>
+          <button type="button" data-rank="editors" aria-pressed="false">Editor</button>
+          <button type="button" data-rank="hashtags" aria-pressed="false">Hashtag</button>
+        </div>
+      </div>
+      <div id="rank" class="list collapsed"></div>
+    </section>
+    <section id="tm-section">
+      <div class="head"><h2>Tasking Manager</h2><span class="note" id="tm-note"></span></div>
+      <div id="tm" class="list collapsed"></div>
+    </section>
   </div>
 
-  <h3>Kualitas data</h3>
-  <div class="grid">
-    <section><h2>Changeset yang perlu dicek</h2><p class="sub" id="rev-sub"></p><div id="review"></div></section>
-    <section><h2>Catatan peta (Notes)</h2><p class="sub">Laporan dari pengguna peta yang dibuka dan diselesaikan.</p><div id="notes"></div></section>
-    <section><h2>Issue Osmose</h2><p class="sub" id="osmose-sub">Warning yang terdeteksi Osmose di Indonesia.</p><div id="osmose"></div></section>
+  <div role="tabpanel" id="panel-komunitas" aria-labelledby="tab-komunitas" class="grid" hidden>
+    <section class="wide" id="nm-section">
+      <div class="head"><h2>Sambut new mapper</h2><details class="info"><summary aria-label="Keterangan">i</summary><p id="nm-info"></p></details></div>
+      <div id="newmappers" class="scroll-list" tabindex="0" aria-label="Daftar new mapper"></div>
+    </section>
+    <section id="disc-section">
+      <div class="head"><h2>Diskusi changeset</h2><span class="note" id="disc-note"></span></div>
+      <div id="disc" class="list collapsed"></div>
+    </section>
+    <section id="forum-section">
+      <div class="head"><h2>Forum OSM</h2><details class="info"><summary aria-label="Keterangan">i</summary><p id="forum-info"></p></details><span class="note" id="forum-note"></span></div>
+      <div id="forum" class="list collapsed"></div>
+    </section>
+    <section id="org-section" hidden>
+      <div class="head"><h2>Edit terorganisir</h2></div>
+      <div id="org" class="list"></div>
+    </section>
+  </div>
+
+  <div role="tabpanel" id="panel-kualitas" aria-labelledby="tab-kualitas" class="grid" hidden>
+    <section id="rev-section">
+      <div class="head"><h2>Changeset perlu dicek</h2><details class="info"><summary aria-label="Keterangan">i</summary><p>Ditandai otomatis karena penghapusan besar atau akun baru dengan edit besar. Bukan berarti salah, hanya layak dilihat.</p></details><span class="note" id="rev-note"></span></div>
+      <div id="review" class="list collapsed"></div>
+    </section>
+    <section id="notes-section">
+      <div class="head"><h2>Catatan peta</h2><details class="info"><summary aria-label="Keterangan">i</summary><p>Laporan dari pengguna peta di Indonesia. Daftar berisi catatan yang dibuka dalam 24 jam terakhir.</p></details><span class="note" id="notes-note"></span></div>
+      <div id="notes" class="list collapsed"></div>
+    </section>
+    <section id="osmose-section">
+      <div class="head"><h2>Issue Osmose</h2><details class="info"><summary aria-label="Keterangan">i</summary><p id="osmose-info"></p></details></div>
+      <div id="osmose" class="list collapsed"></div>
+    </section>
   </div>
 
   <footer>
-    Data © kontributor <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL).
-    Issue dari <a href="https://osmose.openstreetmap.fr">Osmose</a>. Batas provinsi dari
-    <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 4.0). Proyek dari
-    <a href="https://tasks.hotosm.org">HOT Tasking Manager</a>. Diperbarui otomatis setiap jam.
+    Data © <a href="https://www.openstreetmap.org/copyright">kontributor OpenStreetMap</a> (ODbL) · <a href="https://osmose.openstreetmap.fr">Osmose</a> ·
+    <a href="https://www.geoboundaries.org">geoBoundaries</a> · <a href="https://tasks.hotosm.org">HOT Tasking Manager</a> · diperbarui setiap jam
   </footer>
 </div>
 
@@ -129,191 +208,232 @@ const osmUser = u => `https://www.openstreetmap.org/user/${encodeURIComponent(u)
 const osmMsg = u => `https://www.openstreetmap.org/messages/new/${encodeURIComponent(u)}`;
 const osmCs = id => `https://www.openstreetmap.org/changeset/${id}`;
 const $ = id => document.getElementById(id);
-const empty = t => `<p class="empty">${t}</p>`;
-
-function bars(el, rows, labelFn, valueFn, extraFn = () => "") {
-  if (!rows || !rows.length) { el.innerHTML = empty("Belum ada data."); return; }
-  const max = Math.max(...rows.map(valueFn)) || 1;
-  el.innerHTML = rows.map((r, i) => `
-    <div class="row">
-      <span class="rank">${i + 1}</span>
-      <div class="label"><span class="name">${labelFn(r)}</span>
-        <div class="track"><i style="width:${(valueFn(r) / max * 100).toFixed(1)}%"></i></div></div>
-      <span class="num">${fmt(valueFn(r))}${extraFn(r)}</span>
-    </div>`).join("");
-}
+const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+const hide = id => { $(id).hidden = true; };
 
 function timeAgo(iso) {
   if (!iso) return "";
   const m = Math.round((Date.now() - new Date(iso.replace(" UTC", "Z").replace(" ", "T"))) / 60000);
-  return m < 60 ? `${m} menit lalu` : `${Math.round(m / 60)} jam lalu`;
+  return m < 60 ? `${m} menit lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`;
 }
 
 function delta(now, prev) {
-  if (prev == null || !prev) return "";
+  if (!prev) return "";
   const p = Math.round((now - prev) / prev * 100);
-  const cls = p > 0 ? "up" : p < 0 ? "down" : "";
-  return `<span class="d ${cls}">${p > 0 ? "+" : ""}${p}% dari kemarin</span>`;
+  return `<span class="d ${p > 0 ? "up" : p < 0 ? "down" : ""}">${p > 0 ? "+" : ""}${p}% dari kemarin</span>`;
 }
 
-fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
-  $("meta").innerHTML =
-    `Jendela ${new Date(d.window.start).toLocaleString("id-ID")} – ${new Date(d.window.end).toLocaleString("id-ID")}<br>` +
-    `diperbarui ${timeAgo(d.generated_at)}`;
-  if (d.sample) $("banner").innerHTML =
-    '<div class="banner">Ini data contoh untuk melihat tampilan. Data asli muncul setelah GitHub Actions berjalan.</div>';
+// Isi daftar. Kalau lebih dari 5 baris, sisanya disembunyikan di balik tombol "Lihat semua".
+function fill(el, rowsHtml) {
+  el.innerHTML = rowsHtml.join("");
+  if (el.nextElementSibling && el.nextElementSibling.classList.contains("more")) el.nextElementSibling.remove();
+  if (rowsHtml.length > 5 && el.classList.contains("collapsed")) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "more"; b.setAttribute("aria-expanded", "false");
+    b.textContent = `Lihat semua (${rowsHtml.length})`;
+    b.onclick = () => {
+      const open = !el.classList.toggle("collapsed");
+      b.setAttribute("aria-expanded", String(open));
+      b.textContent = open ? "Tampilkan lebih sedikit" : `Lihat semua (${rowsHtml.length})`;
+    };
+    el.after(b);
+  }
+}
 
-  // --- KPI + tren ---------------------------------------------------------
+function barRows(rows, labelFn, valueFn, extraFn = () => "") {
+  const max = Math.max(...rows.map(valueFn), 1);
+  return rows.map((r, i) => `
+    <div class="row"><span class="rank">${i + 1}</span>
+      <div class="label"><span class="name">${labelFn(r)}</span>
+        <div class="track"><i style="width:${(valueFn(r) / max * 100).toFixed(1)}%"></i></div></div>
+      <span class="num">${fmt(valueFn(r))}${extraFn(r)}</span></div>`);
+}
+
+function textRow(rank, label, sub, right = "") {
+  return `<div class="row"><span class="rank">${rank}</span>
+    <span class="label"><span class="name">${label}</span>${sub ? `<span class="small">${sub}</span>` : ""}</span>
+    <span class="num">${right}</span></div>`;
+}
+
+// ---- tab -----------------------------------------------------------------
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function selectTab(tab, focus) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute("aria-selected", String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute("aria-controls")).hidden = !on;
+  });
+  if (focus) tab.focus();
+  try { localStorage.setItem("osm24-tab", tab.id); } catch (e) {}
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => selectTab(t));
+  t.addEventListener("keydown", e => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (step) { e.preventDefault(); selectTab(tabs[(i + step + tabs.length) % tabs.length], true); }
+  });
+});
+try { const saved = $(localStorage.getItem("osm24-tab") || ""); if (saved && tabs.includes(saved)) selectTab(saved); } catch (e) {}
+
+fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
+  $("meta").textContent = `${new Date(d.window.start).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })} – ` +
+    `${new Date(d.window.end).toLocaleString("id-ID", { timeStyle: "short" })} · diperbarui ${timeAgo(d.generated_at)}`;
+  if (d.sample) $("banner").innerHTML = '<div class="banner">Ini data contoh. Data asli muncul setelah GitHub Actions berjalan.</div>';
+
+  // ---- strip angka --------------------------------------------------------
   const a = d.actions, prev = (d.trend || {}).previous || {};
+  const objects = a.create.total + a.modify.total + a.delete.total;
+  const pct = v => (v / (objects || 1) * 100).toFixed(1);
   $("kpis").innerHTML = `
-    <div class="kpi"><b>${fmt(d.summary.contributors)}</b><small>kontributor aktif</small>${delta(d.summary.contributors, prev.contributors)}</div>
+    <div class="kpi"><b>${fmt(d.summary.contributors)}</b><small>kontributor</small>${delta(d.summary.contributors, prev.contributors)}</div>
     <div class="kpi"><b>${fmt(d.summary.changesets)}</b><small>changeset</small>${delta(d.summary.changesets, prev.changesets)}</div>
-    <div class="kpi create"><b>${fmt(a.create.total)}</b><small>created</small>${delta(a.create.total, prev.create)}</div>
-    <div class="kpi"><b>${fmt(a.modify.total)}</b><small>modified</small>${delta(a.modify.total, prev.modify)}</div>
-    <div class="kpi delete"><b>${fmt(a.delete.total)}</b><small>deleted</small>${delta(a.delete.total, prev.delete)}</div>
+    <div class="kpi changes"><b>${fmt(objects)}</b><small>objek berubah</small>
+      <div class="stack" aria-hidden="true"><i style="width:${pct(a.create.total)}%;background:var(--create)"></i><i style="width:${pct(a.modify.total)}%;background:var(--modify)"></i><i style="width:${pct(a.delete.total)}%;background:var(--delete)"></i></div>
+      <div class="stack-lbl"><span style="--c:var(--create)">${fmt(a.create.total)} dibuat</span><span style="--c:var(--modify)">${fmt(a.modify.total)} diubah</span><span style="--c:var(--delete)">${fmt(a.delete.total)} dihapus</span></div></div>
     <div class="kpi"><b>${fmt(d.new_mappers.count)}</b><small>new mapper</small>${delta(d.new_mappers.count, prev.new_mappers)}</div>
     <div class="kpi"><b>${d.notes ? fmt(d.notes.opened) : "–"}</b><small>catatan peta baru</small></div>
+    <div class="kpi"><b>${fmt(d.discussions.changesets_with_comments)}</b><small>changeset didiskusikan</small></div>
     <div class="kpi"><b>${d.forum ? fmt(d.forum.active_topics) : "–"}</b><small>topik forum aktif</small></div>`;
 
-  // --- peta ---------------------------------------------------------------
-  if (window.L && d.map_points) {
-    const map = L.map("map", { scrollWheelZoom: false }).setView([-2.5, 118], 5);
+  // ---- peta ---------------------------------------------------------------
+  if (window.L && d.map_points && d.map_points.length) {
+    const map = L.map("map", { scrollWheelZoom: false }).setView([-2.5, 118], 4);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">kontributor OpenStreetMap</a>'
     }).addTo(map);
-    const css = getComputedStyle(document.documentElement);
-    const col = css.getPropertyValue("--green").trim() || "#418639";
+    const col = getComputedStyle(document.documentElement).getPropertyValue("--green").trim() || "#418639";
     d.map_points.forEach(([lat, lon, n, id, user]) => {
-      L.circleMarker([lat, lon], { radius: Math.min(4 + Math.sqrt(n) / 3, 22), color: col, weight: 1, fillOpacity: .35 })
-        .bindPopup(`<a href="${osmCs(id)}" target="_blank" rel="noopener">Changeset #${id}</a><br>${esc(user)} · ${fmt(n)} perubahan`)
-        .addTo(map);
+      L.circleMarker([lat, lon], { radius: Math.min(3 + Math.sqrt(n) / 3, 18), color: col, weight: 1, fillOpacity: .35 })
+        .bindPopup(`${link(osmCs(id), "Changeset #" + id)}<br>${esc(user)} · ${fmt(n)} perubahan`).addTo(map);
     });
-  } else { $("map").innerHTML = empty("Peta tidak bisa dimuat."); }
+  } else { hide("map"); }
 
-  // --- aktivitas ----------------------------------------------------------
-  bars($("users"), d.top_contributors,
-    r => `<a href="${osmUser(r.user)}" target="_blank" rel="noopener">${esc(r.user)}</a>${r.new_mapper ? '<span class="tag">baru</span>' : ""}`,
-    r => r.changes, r => ` <small>· ${r.changesets} cs</small>`);
-
-  bars($("provs"), d.top_provinces, r => esc(r.province), r => r.changes, r => ` <small>· ${r.users} org</small>`);
+  // ---- aktivitas ------------------------------------------------------------
+  fill($("users"), barRows(d.top_contributors,
+    r => `${link(osmUser(r.user), esc(r.user))}${r.new_mapper ? '<span class="tag">baru</span>' : ""}`,
+    r => r.changes, r => ` <small>· ${r.changesets} cs</small>`));
+  fill($("provs"), barRows(d.top_provinces, r => esc(r.province), r => r.changes, r => ` <small>· ${r.users} org</small>`));
 
   const hrs = d.hours_wib || [];
-  const hmax = Math.max(...hrs, 1);
-  const busiest = hrs.indexOf(Math.max(...hrs));
-  $("hours").innerHTML = hrs.length ? `
-    <div class="hours">${hrs.map((v, i) => `<i title="${String(i).padStart(2, "0")}.00 WIB: ${fmt(v)} perubahan" style="height:${(v / hmax * 100).toFixed(1)}%"></i>`).join("")}</div>
-    <div class="hours-lbl">${hrs.map((_, i) => `<span>${i % 3 === 0 ? i : ""}</span>`).join("")}</div>
-    <p class="sub" style="margin-top:8px">Paling sibuk sekitar pukul ${String(busiest).padStart(2, "0")}.00 WIB.</p>` : empty("Belum ada data.");
+  const hmax = Math.max(...hrs, 1), peak = hrs.indexOf(Math.max(...hrs));
+  if (hrs.length) {
+    $("hours-title").textContent = `Jam paling sibuk: sekitar ${String(peak).padStart(2, "0")}.00 WIB`;
+    $("hours").innerHTML = `<div class="hours">${hrs.map((v, i) => `<i class="${i === peak ? "peak" : ""}" title="${String(i).padStart(2, "0")}.00 WIB: ${fmt(v)} perubahan" style="height:${(v / hmax * 100).toFixed(1)}%"></i>`).join("")}</div>
+      <div class="hours-lbl">${hrs.map((_, i) => `<span>${i % 6 === 0 ? i : ""}</span>`).join("")}</div>`;
+  }
 
   const t = d.trend || {};
   const days = (t.daily || []).filter(x => x.date);
   const recorded = days.filter(x => x.changes != null);
-  if (days.length && recorded.length) {
-    // Lima tingkat warna, dibagi rata dari 0 sampai nilai tertinggi di kotak yang tampil.
+  if (recorded.length) {
     const top = Math.max(...recorded.map(x => x.changes), 1);
     const level = v => v == null ? 0 : v <= 0 ? 1 : Math.min(5, Math.ceil(v / top * 5));
     const label = iso => new Date(iso + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" });
     const step = top / 5;
-    const range = i => i === 1 ? `≤ ${fmt(Math.round(step))}` : i === 5 ? `> ${fmt(Math.round(step * 4))}` : `${fmt(Math.round(step * (i - 1)))}–${fmt(Math.round(step * i))}`;
+    const range = i => i === 1 ? `≤${fmt(Math.round(step))}` : i === 5 ? `>${fmt(Math.round(step * 4))}` : `${fmt(Math.round(step * (i - 1)))}–${fmt(Math.round(step * i))}`;
     $("trend").innerHTML =
       `<div class="squares">${days.map((x, i) =>
         `<i class="${i === days.length - 1 ? "today" : ""}" style="background:var(--lv${level(x.changes)})"
-            title="${label(x.date)}: ${x.changes == null ? "tidak ada catatan" : fmt(x.changes) + " perubahan, " + fmt(x.contributors) + " kontributor"}"></i>`).join("")}</div>
-       <div class="sq-dates"><span>${label(days[0].date)}</span><span>hari ini</span></div>
+            title="${label(x.date)}: ${x.changes == null ? "belum tercatat" : fmt(x.changes) + " perubahan, " + fmt(x.contributors) + " kontributor"}"></i>`).join("")}</div>
        <div class="legend">${[1, 2, 3, 4, 5].map(i => `<span><i style="background:var(--lv${i})"></i>${range(i)}</span>`).join("")}
-         <span><i style="background:var(--lv0)"></i>belum tercatat</span></div>
-       <p class="sub" style="margin:10px 0 0">Tertinggi: ${fmt(top)} perubahan. ${recorded.length < days.length ? `Riwayat mulai dicatat ${new Date(t.first_record).toLocaleDateString("id-ID")}, kotak abu-abu akan terisi seiring waktu.` : ""}</p>`;
+         <span><i style="background:var(--lv0)"></i>belum tercatat</span></div>`;
   } else {
-    $("trend").innerHTML = empty("Riwayat belum tersedia.");
+    $("trend").innerHTML = '<p class="empty">Riwayat belum tersedia.</p>';
   }
 
-  bars($("tags"), d.top_tags.slice(0, 10), r => `<code>${esc(r.tag)}</code>`, r => r.count);
-  bars($("editors"), (d.top_editors || []).slice(0, 8), r => esc(r.editor), r => r.changesets);
-  bars($("hashtags"), (d.hashtags || []).slice(0, 10), r => `<code>${esc(r.tag)}</code>`, r => r.changesets, () => " cs");
+  const rankings = {
+    tags: () => barRows((d.top_tags || []).slice(0, 10), r => `<code>${esc(r.tag)}</code>`, r => r.count),
+    editors: () => barRows((d.top_editors || []).slice(0, 10), r => esc(r.editor), r => r.changesets, () => " <small>cs</small>"),
+    hashtags: () => barRows((d.hashtags || []).slice(0, 10), r => `<code>${esc(r.tag)}</code>`, r => r.changesets, () => " <small>cs</small>"),
+  };
+  const segButtons = [...document.querySelectorAll(".seg button")];
+  const showRank = key => {
+    segButtons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rank === key)));
+    $("rank").classList.add("collapsed");
+    const rows = rankings[key]();
+    fill($("rank"), rows.length ? rows : ['<p class="empty">Belum ada data.</p>']);
+  };
+  segButtons.forEach(b => b.addEventListener("click", () => showRank(b.dataset.rank)));
+  showRank("tags");
 
   const tm = d.tasking_manager;
-  if (!tm) { $("tm").innerHTML = empty("Tasking Manager tidak bisa dihubungi saat pembaruan terakhir."); }
+  if (!tm || !tm.projects.length) { hide("tm-section"); }
   else {
-    $("tm-sub").textContent = `${fmt(tm.active_24h)} proyek ada aktivitas dalam 24 jam terakhir.`;
-    $("tm").innerHTML = tm.projects.length ? tm.projects.slice(0, 8).map(p =>
-      `<div class="row"><span class="rank">#</span>
-       <span class="label"><a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)}</a>${p.active_24h ? '<span class="tag">aktif</span>' : ""}
-       <br><small class="sub">${esc(p.organisation || "")} · dipetakan ${p.mapped ?? "?"}% · divalidasi ${p.validated ?? "?"}%</small></span>
-       <span class="num"><small>${timeAgo(p.last_updated)}</small></span></div>`).join("") : empty("Tidak ada proyek aktif.");
+    $("tm-note").textContent = `${fmt(tm.active_24h)} aktif dalam 24 jam`;
+    fill($("tm"), tm.projects.map(p => textRow("#",
+      `${link(p.url, esc(p.name))}${p.active_24h ? '<span class="tag">aktif</span>' : ""}`,
+      `${esc(p.organisation || "")} · dipetakan ${p.mapped ?? "?"}% · divalidasi ${p.validated ?? "?"}%`,
+      `<small>${timeAgo(p.last_updated)}</small>`)));
   }
 
-  // --- komunitas ----------------------------------------------------------
+  // ---- komunitas ------------------------------------------------------------
   const nm = d.new_mappers;
-  $("nm-sub").textContent = `${fmt(nm.count)} akun yang dibuat dalam ${nm.definition_days} hari terakhir mengedit di Indonesia. Kirim pesan sambutan lewat tombol di samping namanya.`;
-  $("newmappers").innerHTML = nm.list.length ? nm.list.map(u =>
-    `<div class="row"><span class="rank">·</span>
-     <span class="label"><a href="${osmUser(u.name)}" target="_blank" rel="noopener">${esc(u.name)}</a>
-     <br><small class="sub">akun dibuat ${new Date(u.account_created).toLocaleDateString("id-ID")} · ${fmt(u.changes_24h)} perubahan${u.province ? " di " + esc(u.province) : ""}</small></span>
-     <a class="btn" href="${osmMsg(u.name)}" target="_blank" rel="noopener">Kirim sapaan</a></div>`).join("") : empty("Tidak ada new mapper dalam 24 jam terakhir.");
+  if (!nm.list.length) { hide("nm-section"); }
+  else {
+    $("nm-info").textContent = `Akun yang dibuat dalam ${nm.definition_days} hari terakhir dan mengedit di Indonesia. Kirim pesan sambutan lewat tombol di samping namanya.`;
+    $("newmappers").innerHTML = nm.list.map(u => `<div class="row"><span class="rank">·</span>
+      <span class="label"><span class="name">${link(osmUser(u.name), esc(u.name))}</span>
+      <span class="small">akun dibuat ${new Date(u.account_created).toLocaleDateString("id-ID")} · ${fmt(u.changes_24h)} perubahan${u.province ? " di " + esc(u.province) : ""}</span></span>
+      <a class="btn" href="${osmMsg(u.name)}" target="_blank" rel="noopener">Kirim sapaan</a></div>`).join("");
+  }
 
   const ds = d.discussions;
-  $("disc").innerHTML =
-    `<div class="big">${fmt(ds.changesets_with_comments)}</div><p class="sub">${fmt(ds.total_comments)} komentar</p>` +
-    ds.list.slice(0, 8).map(c =>
-      `<div class="row"><span class="rank">${c.comments}</span>
-       <span class="label"><a href="${osmCs(c.id)}" target="_blank" rel="noopener">#${c.id}</a> · ${esc(c.user)}<br><small class="sub">${esc(c.comment)}</small></span>
-       <span class="num"><small>${esc(c.province)}</small></span></div>`).join("");
+  if (!ds.list.length) { hide("disc-section"); }
+  else {
+    $("disc-note").textContent = `${fmt(ds.total_comments)} komentar`;
+    fill($("disc"), ds.list.map(c => textRow(c.comments,
+      `${link(osmCs(c.id), "#" + c.id)} · ${esc(c.user)}`, esc(c.comment), `<small>${esc(c.province)}</small>`)));
+  }
 
   const f = d.forum;
-  if (!f) { $("forum").innerHTML = empty("Forum tidak bisa dihubungi saat pembaruan terakhir."); }
+  if (!f || !f.topics.length) { hide("forum-section"); }
   else {
-    $("forum-sub").innerHTML =
-      `Dari <a href="${f.category_url}" target="_blank" rel="noopener">kategori Indonesia</a> dan topik lain yang menyebut Indonesia. ${fmt(f.new_topics)} topik baru.`;
-    $("forum").innerHTML = `<div class="big">${fmt(f.active_topics)}</div>` + (f.topics.length
-      ? f.topics.slice(0, 10).map(t =>
-        `<div class="row"><span class="rank">${t.posts_count ?? ""}</span>
-         <span class="label"><a href="${t.url}" target="_blank" rel="noopener">${esc(t.title)}</a>${t.new ? '<span class="tag">baru</span>' : ""}
-         <br><small class="sub">${esc(t.source)} · terakhir oleh ${esc(t.last_poster || "?")} · ${timeAgo(t.last_posted_at)}</small></span>
-         <span class="num"><small>${fmt(t.views)} dilihat</small></span></div>`).join("")
-      : empty("Tidak ada topik aktif dalam 24 jam terakhir."));
+    $("forum-info").innerHTML = `Topik yang aktif di ${link(f.category_url, "kategori Indonesia")} dan topik lain yang menyebut Indonesia. Angka di kiri adalah jumlah posting.`;
+    $("forum-note").textContent = `${fmt(f.new_topics)} topik baru`;
+    fill($("forum"), f.topics.map(t => textRow(t.posts_count ?? "",
+      `${link(t.url, esc(t.title))}${t.new ? '<span class="tag">baru</span>' : ""}`,
+      `${esc(t.last_poster || "?")} · ${timeAgo(t.last_posted_at)}`, `<small>${fmt(t.views)} dilihat</small>`)));
   }
 
-  if (d.organised_configured) {
+  if (d.organised_configured && (d.organised_editing || []).length) {
     $("org-section").hidden = false;
-    bars($("org"), d.organised_editing, r => esc(r.team), r => r.changes,
-      r => ` <small>· ${r.share}% dari total</small>`);
+    fill($("org"), barRows(d.organised_editing, r => esc(r.team), r => r.changes, r => ` <small>· ${r.share}%</small>`));
   }
 
-  // --- kualitas data ------------------------------------------------------
+  // ---- kualitas data ----------------------------------------------------------
   const rv = d.review;
-  if (rv) {
-    $("rev-sub").textContent = `Ditandai otomatis karena penghapusan besar atau akun baru dengan edit besar. Bukan berarti salah, hanya layak dilihat. ${fmt(rv.no_comment)} changeset tanpa komentar.`;
-    $("review").innerHTML = `<div class="big">${fmt(rv.flagged_count)}</div>` + (rv.flagged.length ? rv.flagged.slice(0, 10).map(c =>
-      `<div class="row"><span class="rank">!</span>
-       <span class="label"><a href="${osmCs(c.id)}" target="_blank" rel="noopener">#${c.id}</a> · ${esc(c.user)} · ${esc(c.province)}
-       <br>${c.reasons.map(x => `<span class="tag warn" style="margin-left:0;margin-right:4px">${esc(x)}</span>`).join("")}
-       <br><small class="sub">${esc(c.comment)}</small></span>
-       <a class="btn" href="https://osmcha.org/changesets/${c.id}" target="_blank" rel="noopener">OSMCha</a></div>`).join("") : "");
+  if (!rv || !rv.flagged.length) { hide("rev-section"); }
+  else {
+    $("rev-note").textContent = `${fmt(rv.no_comment)} tanpa komentar`;
+    $("count-kualitas").hidden = false;
+    $("count-kualitas").textContent = fmt(rv.flagged_count);
+    fill($("review"), rv.flagged.map(c => `<div class="row"><span class="rank">!</span>
+      <span class="label"><span class="name">${link(osmCs(c.id), "#" + c.id)} · ${esc(c.user)} · ${esc(c.province)}</span>
+      <span>${c.reasons.map(x => `<span class="tag warn">${esc(x)}</span>`).join("")}</span></span>
+      <a class="btn" href="https://osmcha.org/changesets/${c.id}" target="_blank" rel="noopener">OSMCha</a></div>`));
   }
 
   const no = d.notes;
-  if (!no) { $("notes").innerHTML = empty("Catatan peta tidak bisa diambil saat pembaruan terakhir."); }
+  if (!no || (!no.opened && !no.closed)) { hide("notes-section"); }
   else {
-    $("notes").innerHTML = `<div class="pair"><div><div class="big">${fmt(no.opened)}</div><small>dibuka</small></div>
-      <div><div class="big">${fmt(no.closed)}</div><small>diselesaikan</small></div></div>` +
-      no.opened_list.slice(0, 8).map(n =>
-        `<div class="row"><span class="rank">·</span>
-         <span class="label"><a href="${n.url}" target="_blank" rel="noopener">${esc(n.text) || "(tanpa teks)"}</a>
-         <br><small class="sub">${esc(n.by)} · ${esc(n.province)} · ${timeAgo(n.time)}</small></span>
-         <span class="num"></span></div>`).join("");
+    $("notes-note").textContent = `${fmt(no.closed)} diselesaikan`;
+    fill($("notes"), no.opened_list.length
+      ? no.opened_list.map(n => textRow("·", link(n.url, esc(n.text) || "(tanpa teks)"), `${esc(n.by)} · ${esc(n.province)} · ${timeAgo(n.time)}`))
+      : ['<p class="empty">Tidak ada catatan baru.</p>']);
   }
 
   const o = d.osmose;
-  if (!o) { $("osmose").innerHTML = empty("Osmose tidak bisa dihubungi saat pembaruan terakhir."); }
+  if (!o || !(o.top_open || []).length) { hide("osmose-section"); }
   else {
     const useNew = o.top_new && o.top_new.length;
-    $("osmose-sub").textContent = useNew
-      ? `Bertambah paling banyak sejak ${new Date(o.compared_with).toLocaleString("id-ID")}. Total issue terbuka: ${fmt(o.total_open)}.`
-      : `Jumlah issue terbuka saat ini (perbandingan 24 jam tersedia setelah situs berjalan sehari). Total: ${fmt(o.total_open)}.`;
-    bars($("osmose"), useNew ? o.top_new : o.top_open,
+    $("osmose-info").textContent = useNew
+      ? `Warning yang paling banyak bertambah sejak ${new Date(o.compared_with).toLocaleString("id-ID")}. Angka kecil adalah total yang masih terbuka. Total issue terbuka di Indonesia: ${fmt(o.total_open)}.`
+      : `Jumlah issue terbuka saat ini. Total di Indonesia: ${fmt(o.total_open)}. Perbandingan 24 jam muncul setelah situs berjalan sehari.`;
+    fill($("osmose"), barRows(useNew ? o.top_new : o.top_open,
       r => `${esc(r.title)}<span class="tag lvl-${r.level}">${r.level}</span>`,
       r => useNew ? r.change_24h : r.count,
-      r => useNew ? ` <small>/ ${fmt(r.count)}</small>` : "");
+      r => useNew ? ` <small>/ ${fmt(r.count)}</small>` : ""));
   }
 }).catch(e => {
   $("meta").textContent = "Gagal memuat data.json";
