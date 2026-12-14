@@ -59,6 +59,9 @@ MAX_CHANGESET_SPAN_DEG = 5.0
 # Akun yang dibuat dalam N hari terakhir dihitung sebagai "new mapper".
 NEW_MAPPER_DAYS = 30
 
+# Jumlah hari (kotak) di grafik tren.
+TREND_DAYS = 30
+
 # Untuk tag kunci ini kita simpan juga nilainya (highway=residential, dst).
 VALUE_KEYS = {
     "highway", "building", "amenity", "landuse", "natural", "shop", "leisure",
@@ -578,7 +581,7 @@ def update_history(summary):
         with open(path) as f:
             hist = json.load(f)
     hist = [h for h in hist if h["time"] != summary["time"]] + [summary]
-    hist = [h for h in hist if parse_time(h["time"]) > NOW - timedelta(days=8, hours=2)]
+    hist = [h for h in hist if parse_time(h["time"]) > NOW - timedelta(days=TREND_DAYS + 1, hours=2)]
     hist.sort(key=lambda h: h["time"])
     with open(path, "w") as f:
         json.dump(hist, f)
@@ -589,13 +592,18 @@ def update_history(summary):
         return best if diff <= tolerance_h else None
 
     previous = closest(NOW - timedelta(hours=24), 4)
+    # Satu entri per hari. Hari tanpa catatan tetap ada (changes = None)
+    # supaya website selalu menampilkan TREND_DAYS kotak.
     daily = []
-    for d in range(6, -1, -1):
-        h = closest(NOW - timedelta(days=d), 4)
+    for d in range(TREND_DAYS - 1, -1, -1):
+        target = NOW - timedelta(days=d)
+        row = {"date": target.astimezone(WIB).strftime("%Y-%m-%d"), "changes": None}
+        h = closest(target, 4)
         if h:
-            daily.append({"time": h["time"], **{k: h[k] for k in
-                          ("contributors", "changesets", "changes", "create", "modify", "delete")}})
-    return {"previous": previous, "daily": daily, "first_record": hist[0]["time"]}
+            row.update({"time": h["time"], **{k: h[k] for k in
+                        ("contributors", "changesets", "changes", "create", "modify", "delete")}})
+        daily.append(row)
+    return {"previous": previous, "daily": daily, "days": TREND_DAYS, "first_record": hist[0]["time"]}
 
 
 # ---------------------------------------------------------------------------
