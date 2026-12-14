@@ -68,6 +68,8 @@ code{font-family:inherit;font-weight:700;color:var(--green)}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
 #map{height:420px;border-radius:12px}
+.scroll-list{max-height:380px;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-width:thin;scrollbar-color:var(--bar) transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.scroll-list:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
 footer a{color:var(--green)}
 </style>
@@ -98,7 +100,7 @@ footer a{color:var(--green)}
 
   <h3>Komunitas</h3>
   <div class="grid">
-    <section class="wide"><h2>Sambut new mapper</h2><p class="sub" id="nm-sub"></p><div id="newmappers"></div></section>
+    <section class="wide"><h2>Sambut new mapper</h2><p class="sub" id="nm-sub"></p><div id="newmappers" class="scroll-list" tabindex="0" aria-label="Daftar new mapper"></div></section>
     <section><h2>Diskusi changeset</h2><p class="sub">Changeset 24 jam terakhir yang memiliki komentar.</p><div id="disc"></div></section>
     <section><h2>Topik di forum OSM</h2><p class="sub" id="forum-sub">Topik di forum komunitas OSM yang aktif dalam 24 jam terakhir.</p><div id="forum"></div></section>
     <section id="org-section" hidden><h2>Edit terorganisir</h2><p class="sub">Kontribusi tim perusahaan atau organisasi yang terdaftar.</p><div id="org"></div></section>
